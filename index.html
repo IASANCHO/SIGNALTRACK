@@ -70,6 +70,7 @@
         .btn-pause { background-color: #ff9800; color: white; }
         .btn-stop { background-color: #f44336; color: white; }
         .btn-export { background-color: #2196F3; color: white; }
+        .btn-center { background-color: #9C27B0; color: white; }
         
         .btn:hover {
             opacity: 0.9;
@@ -158,6 +159,7 @@
         <button id="pauseBtn" class="btn btn-pause" disabled>⏸ Pausa</button>
         <button id="stopBtn" class="btn btn-stop" disabled>⏹ Ferma</button>
         <button id="exportBtn" class="btn btn-export" disabled>💾 Esporta GPX</button>
+        <button id="centerBtn" class="btn btn-center">📍 Centra sulla posizione</button>
         
         <div id="status" class="status">
             In attesa...
@@ -201,6 +203,7 @@
         const pauseBtn = document.getElementById('pauseBtn');
         const stopBtn = document.getElementById('stopBtn');
         const exportBtn = document.getElementById('exportBtn');
+        const centerBtn = document.getElementById('centerBtn');
         const statusEl = document.getElementById('status');
         const distanceEl = document.getElementById('distance');
         const timeEl = document.getElementById('time');
@@ -208,6 +211,35 @@
         const signalEl = document.getElementById('signal');
         const qualityEl = document.getElementById('quality');
         const networkTypeEl = document.getElementById('network-type');
+        
+        // Funzione per centrare la mappa sulla posizione corrente
+        function centerOnCurrentPosition() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        map.setView([lat, lng], 15);
+                        
+                        // Aggiungi un marker per indicare la posizione
+                        L.marker([lat, lng]).addTo(map)
+                            .bindPopup('Posizione corrente')
+                            .openPopup();
+                    },
+                    function(error) {
+                        console.error("Errore posizione:", error);
+                        alert("Impossibile ottenere la posizione: " + error.message);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 30000
+                    }
+                );
+            } else {
+                alert("La geolocalizzazione non è supportata dal browser.");
+            }
+        }
         
         // Funzione per calcolare distanza tra due punti (formula di Haversine)
         function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -447,6 +479,7 @@
         pauseBtn.addEventListener('click', pauseRecording);
         stopBtn.addEventListener('click', stopRecording);
         exportBtn.addEventListener('click', exportToGPX);
+        centerBtn.addEventListener('click', centerOnCurrentPosition);
         
         // Inizializzazione
         console.log("SignalTrack demo inizializzato!");
