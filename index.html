@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SignalTrack - Tracciamento Escursioni</title>
+    <title>SignalTrack v2.1 - Tracciamento Escursioni</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -122,6 +122,11 @@
             background: linear-gradient(45deg, #9C27B0, #7B1FA2); 
             color: white; 
             box-shadow: 0 4px 15px rgba(156, 39, 176, 0.3);
+        }
+        .btn-share { 
+            background: linear-gradient(45deg, #4CAF50, #2E7D32); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
         }
         
         .btn:hover {
@@ -324,6 +329,76 @@
             margin-bottom: 10px;
         }
         
+        .share-btn {
+            background: linear-gradient(45deg, #25D366, #128C7E);
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);
+        }
+        
+        .share-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.5);
+        }
+        
+        .share-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            min-width: 250px;
+            border: 1px solid rgba(255,255,255,0.3);
+            text-align: center;
+            display: none;
+        }
+        
+        .share-container.active {
+            display: block;
+        }
+        
+        .share-container h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .share-options {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .share-option {
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .share-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .share-option.whatsapp {
+            background: #25D366;
+            color: white;
+        }
+        
+        .share-option.copy {
+            background: #4CAF50;
+            color: white;
+        }
+        
         @media (max-width: 768px) {
             .controls {
                 top: 90px;
@@ -345,7 +420,7 @@
 </head>
 <body>
     <div class="header">
-        <h1><i class="fas fa-map-marked-alt"></i> SignalTrack</h1>
+        <h1><i class="fas fa-map-marked-alt"></i> SignalTrack v2.1</h1>
         <p>Tracciamento escursioni con registrazione rete cellulare</p>
     </div>
     
@@ -365,13 +440,28 @@
         </div>
         
         <div class="control-group">
-            <h3><i class="fas fa-history"></i> Cronologia</h3>
+            <h3><i class="fas fa-history"></i> Gestione Tracce</h3>
             <button id="historyBtn" class="btn btn-history"><i class="fas fa-clock"></i> Visualizza Tracce</button>
+            <button id="shareBtn" class="btn btn-share share-btn"><i class="fas fa-share-alt"></i> Condividi Traccia</button>
         </div>
         
         <div class="status">
             <div class="recording-indicator">
                 <span>Pronto per registrare</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="share-container" id="shareContainer">
+        <h3>Condividi Traccia</h3>
+        <div class="share-options">
+            <div class="share-option whatsapp" onclick="shareToWhatsApp()">
+                <i class="fab fa-whatsapp fa-2x"></i>
+                <span>WhatsApp</span>
+            </div>
+            <div class="share-option copy" onclick="copyToClipboard()">
+                <i class="fas fa-copy fa-2x"></i>
+                <span>Copia Link</span>
             </div>
         </div>
     </div>
@@ -428,6 +518,8 @@
         const stopBtn = document.getElementById('stopBtn');
         const exportBtn = document.getElementById('exportBtn');
         const historyBtn = document.getElementById('historyBtn');
+        const shareBtn = document.getElementById('shareBtn');
+        const shareContainer = document.getElementById('shareContainer');
         const statusEl = document.querySelector('.status');
         const distanceEl = document.getElementById('distance');
         const timeEl = document.getElementById('time');
@@ -568,11 +660,11 @@
             
             // Cambia colore in base alla qualità
             if (strength > -90) {
-                signalFill.style.background = '#4CAF50';
+                signalFill.style.background = '#4CAF50'; // Verde
             } else if (strength > -100) {
-                signalFill.style.background = '#FF9800';
+                signalFill.style.background = '#FF9800'; // Arancione
             } else {
-                signalFill.style.background = '#f44336';
+                signalFill.style.background = '#f44336'; // Rosso
             }
         }
         
@@ -593,7 +685,8 @@
             recordedPoints.push(point);
             
             // Aggiungi punto alla mappa con colore basato sul segnale
-            const color = networkData.strength > -90 ? '#4CAF50' : networkData.strength > -100 ? '#FF9800' : '#f44336';
+            const color = networkData.strength > -90 ? '#4CAF50' : 
+                         networkData.strength > -100 ? '#FF9800' : '#f44336';
             L.circle([lat, lng], {
                 radius: 5,
                 color: color,
@@ -734,6 +827,59 @@
             historyWindow.document.close();
         }
         
+        // Funzione per condividere su WhatsApp
+        function shareToWhatsApp() {
+            if (recordedPoints.length < 2) {
+                alert('Nessuna traccia da condividere');
+                return;
+            }
+            
+            // Calcola le statistiche della traccia
+            let distance = 0;
+            for (let i = 1; i < recordedPoints.length; i++) {
+                const prevPoint = recordedPoints[i-1];
+                const currPoint = recordedPoints[i];
+                distance += calculateDistance(
+                    prevPoint.lat, prevPoint.lng,
+                    currPoint.lat, currPoint.lng
+                );
+            }
+            
+            const elapsedTime = (new Date() - startTime) / 1000; // in secondi
+            const hours = Math.floor(elapsedTime / 3600);
+            const minutes = Math.floor((elapsedTime % 3600) / 60);
+            const seconds = Math.floor(elapsedTime % 60);
+            
+            const message = `Ho effettuato un'escursione con SignalTrack!\n\nDistanza: ${distance.toFixed(2)} km\nTempo: ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}\n\nScarica l'app per tracciare le tue escursioni!`;
+            
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+            
+            // Chiudi il pannello di condivisione
+            shareContainer.classList.remove('active');
+        }
+        
+        // Funzione per copiare il link negli appunti
+        function copyToClipboard() {
+            if (recordedPoints.length < 2) {
+                alert('Nessuna traccia da copiare');
+                return;
+            }
+            
+            const message = `Ho effettuato un'escursione con SignalTrack!\n\nDistanza: ${distanceEl.textContent}\nTempo: ${timeEl.textContent}`;
+            const textToCopy = `https://signaltrack.app/share?data=${encodeURIComponent(message)}`;
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                alert('Link copiato negli appunti!');
+            }).catch(err => {
+                console.error('Errore durante la copia: ', err);
+                alert('Impossibile copiare il link');
+            });
+            
+            // Chiudi il pannello di condivisione
+            shareContainer.classList.remove('active');
+        }
+        
         // Funzione per iniziare la registrazione
         function startRecording() {
             if (isRecording) return;
@@ -838,6 +984,9 @@
             if (recordedPoints.length >= 2) {
                 const savedTrack = saveTrackToHistory();
                 alert(`Traccia salvata! Distanza: ${savedTrack.distance} km`);
+                
+                // Mostra il pannello di condivisione
+                shareContainer.classList.add('active');
             } else {
                 alert('La traccia è troppo breve per essere salvata.');
             }
@@ -848,7 +997,7 @@
             if (recordedPoints.length < 2) return;
             
             let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="SignalTrack">
+<gpx version="1.1" creator="SignalTrack v2.1">
 <trk>
     <name>Traccia ${new Date().toLocaleDateString('it-IT')}</name>
     <trkseg>\n`;
@@ -880,6 +1029,22 @@
         stopBtn.addEventListener('click', stopRecording);
         exportBtn.addEventListener('click', exportToGPX);
         historyBtn.addEventListener('click', showHistory);
+        shareBtn.addEventListener('click', () => {
+            if (recordedPoints.length >= 2) {
+                shareContainer.classList.toggle('active');
+            } else {
+                alert('Nessuna traccia da condividere');
+            }
+        });
+        
+        // Chiudi il pannello di condivisione quando si clicca fuori
+        document.addEventListener('click', (event) => {
+            if (!shareContainer.contains(event.target) && 
+                !shareBtn.contains(event.target) && 
+                shareContainer.classList.contains('active')) {
+                shareContainer.classList.remove('active');
+            }
+        });
         
         // Centra la mappa all'avvio della pagina
         window.addEventListener('load', function() {
@@ -887,7 +1052,7 @@
         });
         
         // Inizializzazione
-        console.log("SignalTrack demo inizializzato!");
+        console.log("SignalTrack v2.1 demo inizializzato!");
     </script>
 </body>
 </html>
