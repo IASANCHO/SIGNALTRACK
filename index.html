@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignalTrack - Tracciamento Escursioni</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #f5f5f5;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .controls {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            max-width: 300px;
+        }
+        
+        .btn {
+            padding: 12px 15px;
+            margin: 8px 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .btn-start { background-color: #4CAF50; color: white; }
+        .btn-pause { background-color: #ff9800; color: white; }
+        .btn-stop { background-color: #f44336; color: white; }
+        .btn-export { background-color: #2196F3; color: white; }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .online { background-color: #4CAF50; color: white; }
+        .offline { background-color: #f44336; color: white; }
+        
+        .stats {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            min-width: 200px;
+        }
+        
+        .stats div {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        
+        .network-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            min-width: 200px;
+        }
+        
+        .network-info h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .network-info div {
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                top: 70px;
+                left: 10px;
+                padding: 10px;
+                max-width: 250px;
+            }
+            
+            .header h1 {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SignalTrack - Tracciamento Escursioni</h1>
+        <p>Registra il tuo percorso e la qualità della rete cellulare</p>
+    </div>
+    
+    <div id="map"></div>
+    
+    <div class="controls">
+        <button id="startBtn" class="btn btn-start">▶ Avvia Registrazione</button>
+        <button id="pauseBtn" class="btn btn-pause" disabled>⏸ Pausa</button>
+        <button id="stopBtn" class="btn btn-stop" disabled>⏹ Ferma</button>
+        <button id="exportBtn" class="btn btn-export" disabled>💾 Esporta GPX</button>
+        
+        <div id="status" class="status">
+            In attesa...
+        </div>
+    </div>
+    
+    <div class="stats">
+        <div>Distanza: <span id="distance">0.00 km</span></div>
+        <div>Tempo: <span id="time">00:00:00</span></div>
+        <div>Dislivello: <span id="elevation">0 m</span></div>
+    </div>
+    
+    <div class="network-info">
+        <h3>Dati Rete</h3>
+        <div>Ultimo segnale: <span id="signal">-</span> dBm</div>
+        <div>Qualità: <span id="quality">-</span>%</div>
+        <div>Tipo rete: <span id="network-type">-</span></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Inizializzazione mappa
+        const map = L.map('map').setView([41.9029, 12.4964], 13);
+        
+        // Aggiungi tile layer (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        // Variabili di stato
+        let isRecording = false;
+        let watchId = null;
+        let recordedPoints = [];
+        let startTime = null;
+        let totalDistance = 0;
+        let trackLine = null;
+        let lastUpdate = 0;
+        
+        // Elementi DOM
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const statusEl = document.getElementById('status');
+        const distanceEl = document.getElementById('distance');
+        const timeEl = document.getElementById('time');
+        const elevationEl = document.getElementById('elevation');
+        const signalEl = document.getElementById('signal');
+        const qualityEl = document.getElementById('quality');
+        const networkTypeEl = document.getElementById('network-type');
+        
+        // Funzione per calcolare distanza tra due punti (formula di Haversine)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Raggio della Terra in km
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c; // Distanza in km
+        }
+        
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
+        }
+        
+        // Funzione per generare dati di rete simulati
+        function getNetworkData() {
+            const networks = ['2G', '3G', '4G'];
+            const network = networks[Math.floor(Math.random() * networks.length)];
+            
+            let signalStrength;
+            switch(network) {
+                case '2G':
+                    signalStrength = Math.floor(Math.random() * 30) - 115; // -115 a -85 dBm
+                    break;
+                case '3G':
+                    signalStrength = Math.floor(Math.random() * 20) - 105; // -105 a -85 dBm
+                    break;
+                case '4G':
+                    signalStrength = Math.floor(Math.random() * 15) - 100; // -100 a -85 dBm
+                    break;
+            }
+            
+            const quality = Math.max(0, Math.min(100, 100 + signalStrength));
+            
+            return {
+                type: network,
+                strength: signalStrength,
+                quality: quality
+            };
+        }
+        
+        // Funzione per aggiornare le statistiche
+        function updateStats() {
+            if (recordedPoints.length < 2) return;
+            
+            // Calcola distanza totale
+            let distance = 0;
+            for (let i = 1; i < recordedPoints.length; i++) {
+                const prevPoint = recordedPoints[i-1];
+                const currPoint = recordedPoints[i];
+                distance += calculateDistance(
+                    prevPoint.lat, prevPoint.lng,
+                    currPoint.lat, currPoint.lng
+                );
+            }
+            
+            // Calcola tempo trascorso
+            const elapsedTime = (new Date() - startTime) / 1000; // in secondi
+            const hours = Math.floor(elapsedTime / 3600);
+            const minutes = Math.floor((elapsedTime % 3600) / 60);
+            const seconds = Math.floor(elapsedTime % 60);
+            
+            distanceEl.textContent = distance.toFixed(2) + ' km';
+            timeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Funzione per aggiungere punto al tracciamento
+        function addPoint(lat, lng, altitude, timestamp) {
+            const networkData = getNetworkData();
+            
+            const point = {
+                lat: lat,
+                lng: lng,
+                altitude: altitude,
+                timestamp: timestamp,
+                network: networkData.type,
+                signalStrength: networkData.strength,
+                quality: networkData.quality
+            };
+            
+            recordedPoints.push(point);
+            
+            // Aggiungi punto alla mappa con colore basato sul segnale
+            const color = networkData.strength > -90 ? '#4CAF50' : '#f44336';
+            L.circle([lat, lng], {
+                radius: 5,
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.8
+            }).addTo(map);
+            
+            // Aggiorna traccia
+            updateTrack();
+            
+            // Aggiorna informazioni rete
+            signalEl.textContent = networkData.strength;
+            qualityEl.textContent = networkData.quality;
+            networkTypeEl.textContent = networkData.type;
+        }
+        
+        // Funzione per aggiornare la traccia sulla mappa
+        function updateTrack() {
+            if (trackLine) {
+                map.removeLayer(trackLine);
+            }
+            
+            const coordinates = recordedPoints.map(point => [point.lat, point.lng]);
+            trackLine = L.polyline(coordinates, {
+                color: '#2196F3',
+                weight: 3
+            }).addTo(map);
+            
+            // Centra la mappa sul punto corrente
+            if (recordedPoints.length > 0) {
+                map.setView([recordedPoints[recordedPoints.length - 1].lat, 
+                           recordedPoints[recordedPoints.length - 1].lng], 15);
+            }
+        }
+        
+        // Funzione per iniziare la registrazione
+        function startRecording() {
+            if (isRecording) return;
+            
+            isRecording = true;
+            startTime = new Date();
+            
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            exportBtn.disabled = true;
+            
+            statusEl.textContent = "Registrazione in corso...";
+            statusEl.className = "status online";
+            
+            // Inizia a monitorare la posizione
+            if (navigator.geolocation) {
+                watchId = navigator.geolocation.watchPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        const altitude = position.coords.altitude || 0;
+                        const timestamp = new Date();
+                        
+                        addPoint(lat, lng, altitude, timestamp);
+                        updateStats();
+                    },
+                    function(error) {
+                        console.error("Errore posizione:", error);
+                        statusEl.textContent = "Errore posizione";
+                        statusEl.className = "status offline";
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 1000
+                    }
+                );
+            } else {
+                alert("La geolocalizzazione non è supportata dal browser.");
+                statusEl.textContent = "Geolocalizzazione non disponibile";
+                statusEl.className = "status offline";
+            }
+        }
+        
+        // Funzione per mettere in pausa
+        function pauseRecording() {
+            if (!isRecording) return;
+            
+            isRecording = false;
+            navigator.geolocation.clearWatch(watchId);
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            
+            statusEl.textContent = "Registrazione in pausa";
+            statusEl.className = "status offline";
+        }
+        
+        // Funzione per fermare la registrazione
+        function stopRecording() {
+            if (!isRecording && !watchId) return;
+            
+            isRecording = false;
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+            exportBtn.disabled = recordedPoints.length > 1;
+            
+            statusEl.textContent = "Registrazione fermata";
+            statusEl.className = "status offline";
+            
+            if (recordedPoints.length >= 2) {
+                alert("Percorso registrato! Puoi esportare il file GPX.");
+            }
+        }
+        
+        // Funzione per esportare in GPX
+        function exportToGPX() {
+            if (recordedPoints.length < 2) return;
+            
+            let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="SignalTrack">
+<trk>
+    <name>Escursione</name>
+    <trkseg>\n`;
+            
+            recordedPoints.forEach(point => {
+                gpxContent += `        <trkpt lat="${point.lat}" lon="${point.lng}">
+            <ele>${point.altitude}</ele>
+        </trkpt>\n`;
+            });
+            
+            gpxContent += `    </trkseg>
+</trk>
+</gpx>`;
+            
+            const blob = new Blob([gpxContent], {type: 'application/gpx+xml'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'escursione.gpx';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', startRecording);
+        pauseBtn.addEventListener('click', pauseRecording);
+        stopBtn.addEventListener('click', stopRecording);
+        exportBtn.addEventListener('click', exportToGPX);
+        
+        // Inizializzazione
+        console.log("SignalTrack demo inizializzato!");
+    </script>
+</body>
+</html>
