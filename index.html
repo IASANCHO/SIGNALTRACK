@@ -5,18 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SignalTrack - Tracciamento Escursioni</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             height: 100vh;
             overflow: hidden;
-            background-color: #f5f5f5;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
         }
         
         #map {
@@ -30,84 +32,165 @@
             left: 0;
             width: 100%;
             z-index: 1000;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 15px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             text-align: center;
+            backdrop-filter: blur(10px);
         }
         
         .header h1 {
             color: #2c3e50;
-            font-size: 1.5em;
-            margin-bottom: 10px;
+            font-size: 1.8em;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            font-size: 0.9em;
         }
         
         .controls {
             position: absolute;
-            top: 80px;
+            top: 100px;
             left: 20px;
             z-index: 1000;
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-            max-width: 300px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            max-width: 320px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group h3 {
+            font-size: 1em;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
         
         .btn {
-            padding: 12px 15px;
+            padding: 14px 16px;
             margin: 8px 5px;
             border: none;
-            border-radius: 5px;
+            border-radius: 12px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 600;
             width: 100%;
             text-align: center;
-            transition: all 0.3s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1em;
         }
         
-        .btn-start { background-color: #4CAF50; color: white; }
-        .btn-pause { background-color: #ff9800; color: white; }
-        .btn-stop { background-color: #f44336; color: white; }
-        .btn-export { background-color: #2196F3; color: white; }
-        .btn-center { background-color: #9C27B0; color: white; }
+        .btn-start { 
+            background: linear-gradient(45deg, #4CAF50, #2E7D32); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        .btn-pause { 
+            background: linear-gradient(45deg, #ff9800, #f57c00); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+        }
+        .btn-stop { 
+            background: linear-gradient(45deg, #f44336, #d32f2f); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+        }
+        .btn-export { 
+            background: linear-gradient(45deg, #2196F3, #0d47a1); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+        }
+        .btn-history { 
+            background: linear-gradient(45deg, #9C27B0, #7B1FA2); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(156, 39, 176, 0.3);
+        }
         
         .btn:hover {
-            opacity: 0.9;
-            transform: translateY(-2px);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
         }
         
         .btn:disabled {
-            opacity: 0.5;
+            opacity: 0.6;
             cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
         
         .status {
             margin-top: 15px;
-            padding: 10px;
-            border-radius: 5px;
+            padding: 12px;
+            border-radius: 10px;
             text-align: center;
-            font-weight: bold;
+            font-weight: 600;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
         }
         
-        .online { background-color: #4CAF50; color: white; }
-        .offline { background-color: #f44336; color: white; }
+        .online { 
+            background: linear-gradient(45deg, #4CAF50, #2E7D32); 
+            color: white; 
+        }
+        .offline { 
+            background: linear-gradient(45deg, #f44336, #d32f2f); 
+            color: white; 
+        }
         
         .stats {
             position: absolute;
             bottom: 20px;
             left: 20px;
             z-index: 1000;
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-            min-width: 200px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            min-width: 220px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .stats h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.1em;
         }
         
         .stats div {
-            margin: 5px 0;
-            font-size: 0.9em;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95em;
+        }
+        
+        .stats span {
+            font-weight: 600;
+            color: #2c3e50;
         }
         
         .network-info {
@@ -115,78 +198,204 @@
             bottom: 20px;
             right: 20px;
             z-index: 1000;
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
             min-width: 200px;
+            border: 1px solid rgba(255,255,255,0.3);
         }
         
         .network-info h3 {
-            margin-bottom: 10px;
             color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.1em;
         }
         
         .network-info div {
-            margin: 5px 0;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95em;
+        }
+        
+        .network-info span {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .signal-strength {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+        
+        .signal-bar {
+            width: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            height: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .signal-bar-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: #4CAF50;
+            transition: height 0.3s ease;
+        }
+        
+        .recording-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
             font-size: 0.9em;
+        }
+        
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background-color: #f44336;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        
+        .map-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-size: 0.85em;
+        }
+        
+        .history-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .history-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .history-item h4 {
+            font-size: 0.9em;
+            margin-bottom: 3px;
+            color: #2c3e50;
+        }
+        
+        .history-item p {
+            font-size: 0.8em;
+            color: #6c757d;
         }
         
         @media (max-width: 768px) {
             .controls {
-                top: 70px;
+                top: 90px;
                 left: 10px;
-                padding: 10px;
-                max-width: 250px;
+                padding: 15px;
+                max-width: 280px;
+            }
+            
+            .stats, .network-info {
+                min-width: 180px;
+                padding: 15px;
             }
             
             .header h1 {
-                font-size: 1.2em;
+                font-size: 1.4em;
             }
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>SignalTrack - Tracciamento Escursioni</h1>
-        <p>Registra il tuo percorso e la qualità della rete cellulare</p>
+        <h1><i class="fas fa-map-marked-alt"></i> SignalTrack</h1>
+        <p>Tracciamento escursioni con registrazione rete cellulare</p>
     </div>
     
     <div id="map"></div>
     
     <div class="controls">
-        <button id="startBtn" class="btn btn-start">▶ Avvia Registrazione</button>
-        <button id="pauseBtn" class="btn btn-pause" disabled>⏸ Pausa</button>
-        <button id="stopBtn" class="btn btn-stop" disabled>⏹ Ferma</button>
-        <button id="exportBtn" class="btn btn-export" disabled>💾 Esporta GPX</button>
-        <button id="centerBtn" class="btn btn-center">📍 Centra sulla posizione</button>
+        <div class="control-group">
+            <h3><i class="fas fa-play-circle"></i> Registrazione</h3>
+            <button id="startBtn" class="btn btn-start"><i class="fas fa-play"></i> Avvia</button>
+            <button id="pauseBtn" class="btn btn-pause" disabled><i class="fas fa-pause"></i> Pausa</button>
+            <button id="stopBtn" class="btn btn-stop" disabled><i class="fas fa-stop"></i> Ferma</button>
+        </div>
         
-        <div id="status" class="status">
-            In attesa...
+        <div class="control-group">
+            <h3><i class="fas fa-file-export"></i> Esportazione</h3>
+            <button id="exportBtn" class="btn btn-export" disabled><i class="fas fa-download"></i> Esporta GPX</button>
+        </div>
+        
+        <div class="control-group">
+            <h3><i class="fas fa-history"></i> Cronologia</h3>
+            <button id="historyBtn" class="btn btn-history"><i class="fas fa-clock"></i> Visualizza</button>
+        </div>
+        
+        <div class="status">
+            <div class="recording-indicator">
+                <span>Pronto per registrare</span>
+            </div>
         </div>
     </div>
     
     <div class="stats">
-        <div>Distanza: <span id="distance">0.00 km</span></div>
-        <div>Tempo: <span id="time">00:00:00</span></div>
-        <div>Dislivello: <span id="elevation">0 m</span></div>
+        <h3><i class="fas fa-chart-line"></i> Statistiche</h3>
+        <div><span>Distanza:</span> <span id="distance">0.00 km</span></div>
+        <div><span>Tempo:</span> <span id="time">00:00:00</span></div>
+        <div><span>Dislivello:</span> <span id="elevation">0 m</span></div>
     </div>
     
     <div class="network-info">
-        <h3>Dati Rete</h3>
-        <div>Ultimo segnale: <span id="signal">-</span> dBm</div>
-        <div>Qualità: <span id="quality">-</span>%</div>
-        <div>Tipo rete: <span id="network-type">-</span></div>
+        <h3><i class="fas fa-signal"></i> Dati Rete</h3>
+        <div><span>Segnale:</span> <span id="signal">-</span> dBm</div>
+        <div><span>Qualità:</span> <span id="quality">-</span>%</div>
+        <div><span>Tipo:</span> <span id="network-type">-</span></div>
+        <div><span>Strenght:</span> 
+            <span class="signal-strength">
+                <div class="signal-bar">
+                    <div class="signal-bar-fill" id="signal-fill"></div>
+                </div>
+            </span>
+        </div>
+    </div>
+    
+    <div class="map-overlay">
+        <div><i class="fas fa-info-circle"></i> OpenTopoMap</div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // Inizializzazione mappa
+        // Inizializzazione mappa con OpenTopoMap
         const map = L.map('map').setView([41.9029, 12.4964], 13);
         
-        // Aggiungi tile layer (OpenStreetMap)
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        // Aggiungi tile layer OpenTopoMap
+        L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            maxZoom: 17,
+            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
         }).addTo(map);
         
         // Variabili di stato
@@ -197,20 +406,22 @@
         let totalDistance = 0;
         let trackLine = null;
         let lastUpdate = 0;
+        let trackHistory = JSON.parse(localStorage.getItem('trackHistory')) || [];
         
         // Elementi DOM
         const startBtn = document.getElementById('startBtn');
         const pauseBtn = document.getElementById('pauseBtn');
         const stopBtn = document.getElementById('stopBtn');
         const exportBtn = document.getElementById('exportBtn');
-        const centerBtn = document.getElementById('centerBtn');
-        const statusEl = document.getElementById('status');
+        const historyBtn = document.getElementById('historyBtn');
+        const statusEl = document.querySelector('.status');
         const distanceEl = document.getElementById('distance');
         const timeEl = document.getElementById('time');
         const elevationEl = document.getElementById('elevation');
         const signalEl = document.getElementById('signal');
         const qualityEl = document.getElementById('quality');
         const networkTypeEl = document.getElementById('network-type');
+        const signalFill = document.getElementById('signal-fill');
         
         // Funzione per centrare la mappa sulla posizione corrente
         function centerOnCurrentPosition() {
@@ -238,6 +449,32 @@
                 );
             } else {
                 alert("La geolocalizzazione non è supportata dal browser.");
+            }
+        }
+        
+        // Funzione per centrare automaticamente la mappa all'avvio
+        function centerMapOnStart() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        map.setView([lat, lng], 15);
+                    },
+                    function(error) {
+                        console.error("Errore posizione all'avvio:", error);
+                        // Se fallisce, usa la posizione di default
+                        map.setView([41.9029, 12.4964], 13);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 30000
+                    }
+                );
+            } else {
+                // Se geolocalizzazione non disponibile, usa posizione di default
+                map.setView([41.9029, 12.4964], 13);
             }
         }
         
@@ -310,6 +547,21 @@
             timeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         }
         
+        // Funzione per aggiornare l'indicatore di segnale
+        function updateSignalIndicator(strength) {
+            const height = Math.max(5, Math.min(100, (strength + 115) * 2));
+            signalFill.style.height = height + '%';
+            
+            // Cambia colore in base alla qualità
+            if (strength > -90) {
+                signalFill.style.background = '#4CAF50';
+            } else if (strength > -100) {
+                signalFill.style.background = '#FF9800';
+            } else {
+                signalFill.style.background = '#f44336';
+            }
+        }
+        
         // Funzione per aggiungere punto al tracciamento
         function addPoint(lat, lng, altitude, timestamp) {
             const networkData = getNetworkData();
@@ -342,6 +594,7 @@
             signalEl.textContent = networkData.strength;
             qualityEl.textContent = networkData.quality;
             networkTypeEl.textContent = networkData.type;
+            updateSignalIndicator(networkData.strength);
         }
         
         // Funzione per aggiornare la traccia sulla mappa
@@ -363,20 +616,133 @@
             }
         }
         
+        // Funzione per salvare la traccia nella cronologia
+        function saveTrackToHistory() {
+            if (recordedPoints.length < 2) return;
+            
+            // Calcola le statistiche della traccia
+            let distance = 0;
+            for (let i = 1; i < recordedPoints.length; i++) {
+                const prevPoint = recordedPoints[i-1];
+                const currPoint = recordedPoints[i];
+                distance += calculateDistance(
+                    prevPoint.lat, prevPoint.lng,
+                    currPoint.lat, currPoint.lng
+                );
+            }
+            
+            const elapsedTime = (new Date() - startTime) / 1000; // in secondi
+            const hours = Math.floor(elapsedTime / 3600);
+            const minutes = Math.floor((elapsedTime % 3600) / 60);
+            const seconds = Math.floor(elapsedTime % 60);
+            
+            const trackData = {
+                id: Date.now(),
+                name: `Traccia ${trackHistory.length + 1}`,
+                date: new Date().toLocaleString('it-IT'),
+                distance: distance.toFixed(2),
+                time: `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`,
+                points: recordedPoints.length,
+                coordinates: recordedPoints.map(point => [point.lat, point.lng])
+            };
+            
+            // Aggiungi alla cronologia
+            trackHistory.unshift(trackData);
+            
+            // Limita la cronologia a 50 tracce
+            if (trackHistory.length > 50) {
+                trackHistory = trackHistory.slice(0, 50);
+            }
+            
+            // Salva nella localStorage
+            localStorage.setItem('trackHistory', JSON.stringify(trackHistory));
+            
+            return trackData;
+        }
+        
+        // Funzione per caricare una traccia dalla cronologia
+        function loadTrackFromHistory(trackId) {
+            const track = trackHistory.find(t => t.id === trackId);
+            if (!track) return;
+            
+            // Rimuovi eventuali tracce precedenti
+            if (trackLine) {
+                map.removeLayer(trackLine);
+            }
+            
+            // Disegna la traccia
+            trackLine = L.polyline(track.coordinates, {
+                color: '#9C27B0',
+                weight: 4,
+                opacity: 0.8
+            }).addTo(map);
+            
+            // Centra la mappa sulla traccia
+            const centerPoint = track.coordinates[Math.floor(track.coordinates.length / 2)];
+            map.setView(centerPoint, 13);
+            
+            alert(`Traccia caricata! Distanza: ${track.distance} km, Tempo: ${track.time}`);
+        }
+        
+        // Funzione per mostrare la cronologia
+        function showHistory() {
+            if (trackHistory.length === 0) {
+                alert('Nessuna traccia salvata nella cronologia.');
+                return;
+            }
+            
+            let historyHtml = '<h3><i class="fas fa-history"></i> Cronologia Tracce</h3>';
+            trackHistory.forEach(track => {
+                historyHtml += `
+                    <div class="history-item" onclick="loadTrackFromHistory(${track.id})">
+                        <h4>${track.name}</h4>
+                        <p>${track.date} - ${track.distance} km - ${track.time}</p>
+                    </div>
+                `;
+            });
+            
+            const historyWindow = window.open('', 'Cronologia Tracce', 'width=400,height=600');
+            historyWindow.document.write(`
+                <html>
+                <head>
+                    <title>Cronologia Tracce</title>
+                    <style>
+                        body { font-family: Arial; padding: 20px; background: #f8f9fa; }
+                        .history-item { padding: 15px; margin: 10px 0; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                        .history-item:hover { background: #e9ecef; }
+                    </style>
+                </head>
+                <body>
+                    ${historyHtml}
+                </body>
+                </html>
+            `);
+            historyWindow.document.close();
+        }
+        
         // Funzione per iniziare la registrazione
         function startRecording() {
             if (isRecording) return;
             
             isRecording = true;
             startTime = new Date();
+            recordedPoints = []; // Resetta i punti
             
             startBtn.disabled = true;
             pauseBtn.disabled = false;
             stopBtn.disabled = false;
             exportBtn.disabled = true;
             
-            statusEl.textContent = "Registrazione in corso...";
+            statusEl.innerHTML = `
+                <div class="recording-indicator">
+                    <div class="recording-dot"></div>
+                    <span>Registrazione in corso...</span>
+                </div>
+            `;
             statusEl.className = "status online";
+            
+            // Centra automaticamente la mappa all'avvio della registrazione
+            centerMapOnStart();
             
             // Inizia a monitorare la posizione
             if (navigator.geolocation) {
@@ -392,7 +758,11 @@
                     },
                     function(error) {
                         console.error("Errore posizione:", error);
-                        statusEl.textContent = "Errore posizione";
+                        statusEl.innerHTML = `
+                            <div class="recording-indicator">
+                                <span>Errore posizione</span>
+                            </div>
+                        `;
                         statusEl.className = "status offline";
                     },
                     {
@@ -403,7 +773,11 @@
                 );
             } else {
                 alert("La geolocalizzazione non è supportata dal browser.");
-                statusEl.textContent = "Geolocalizzazione non disponibile";
+                statusEl.innerHTML = `
+                    <div class="recording-indicator">
+                        <span>Geolocalizzazione non disponibile</span>
+                    </div>
+                `;
                 statusEl.className = "status offline";
             }
         }
@@ -418,7 +792,11 @@
             startBtn.disabled = false;
             pauseBtn.disabled = true;
             
-            statusEl.textContent = "Registrazione in pausa";
+            statusEl.innerHTML = `
+                <div class="recording-indicator">
+                    <span>Registrazione in pausa</span>
+                </div>
+            `;
             statusEl.className = "status offline";
         }
         
@@ -433,13 +811,21 @@
             startBtn.disabled = false;
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
-            exportBtn.disabled = recordedPoints.length > 1;
+            exportBtn.disabled = false;
             
-            statusEl.textContent = "Registrazione fermata";
+            statusEl.innerHTML = `
+                <div class="recording-indicator">
+                    <span>Registrazione fermata</span>
+                </div>
+            `;
             statusEl.className = "status offline";
             
+            // Salva automaticamente la traccia
             if (recordedPoints.length >= 2) {
-                alert("Percorso registrato! Puoi esportare il file GPX.");
+                const savedTrack = saveTrackToHistory();
+                alert(`Traccia salvata! Distanza: ${savedTrack.distance} km`);
+            } else {
+                alert('La traccia è troppo breve per essere salvata.');
             }
         }
         
@@ -450,7 +836,7 @@
             let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="SignalTrack">
 <trk>
-    <name>Escursione</name>
+    <name>Traccia ${new Date().toLocaleDateString('it-IT')}</name>
     <trkseg>\n`;
             
             recordedPoints.forEach(point => {
@@ -467,7 +853,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'escursione.gpx';
+            a.download = `traccia_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.gpx`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -479,7 +865,12 @@
         pauseBtn.addEventListener('click', pauseRecording);
         stopBtn.addEventListener('click', stopRecording);
         exportBtn.addEventListener('click', exportToGPX);
-        centerBtn.addEventListener('click', centerOnCurrentPosition);
+        historyBtn.addEventListener('click', showHistory);
+        
+        // Centra la mappa all'avvio della pagina
+        window.addEventListener('load', function() {
+            centerMapOnStart();
+        });
         
         // Inizializzazione
         console.log("SignalTrack demo inizializzato!");
