@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SignalTrack v2.1 - Tracciamento Escursioni</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -19,6 +19,7 @@
             overflow: hidden;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: #333;
+            touch-action: manipulation;
         }
         
         #map {
@@ -33,59 +34,62 @@
             width: 100%;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.95);
-            padding: 15px 20px;
+            padding: 12px 15px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             text-align: center;
             backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
         }
         
         .header h1 {
             color: #2c3e50;
-            font-size: 1.8em;
+            font-size: 1.4em;
             margin-bottom: 5px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 8px;
         }
         
         .header p {
             color: #7f8c8d;
-            font-size: 0.9em;
+            font-size: 0.8em;
         }
         
         .controls {
             position: absolute;
-            top: 100px;
-            left: 20px;
+            top: 85px;
+            left: 10px;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 20px;
+            padding: 15px;
+            border-radius: 15px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.2);
             backdrop-filter: blur(10px);
-            max-width: 320px;
+            -webkit-backdrop-filter: blur(10px);
+            max-width: 95%;
             border: 1px solid rgba(255,255,255,0.3);
+            overflow-x: hidden;
         }
         
         .control-group {
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         
         .control-group h3 {
-            font-size: 1em;
-            margin-bottom: 10px;
+            font-size: 0.9em;
+            margin-bottom: 8px;
             color: #2c3e50;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
         
         .btn {
-            padding: 14px 16px;
-            margin: 8px 5px;
+            padding: 12px 14px;
+            margin: 6px 4px;
             border: none;
-            border-radius: 12px;
+            border-radius: 10px;
             cursor: pointer;
             font-weight: 600;
             width: 100%;
@@ -94,8 +98,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            font-size: 1em;
+            gap: 8px;
+            font-size: 0.9em;
+            min-height: 44px;
         }
         
         .btn-start { 
@@ -130,7 +135,7 @@
         }
         
         .btn:hover {
-            transform: translateY(-3px);
+            transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(0,0,0,0.25);
         }
         
@@ -146,12 +151,12 @@
         }
         
         .status {
-            margin-top: 15px;
-            padding: 12px;
-            border-radius: 10px;
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 8px;
             text-align: center;
             font-weight: 600;
-            font-size: 0.9em;
+            font-size: 0.85em;
             transition: all 0.3s ease;
         }
         
@@ -166,31 +171,32 @@
         
         .stats {
             position: absolute;
-            bottom: 20px;
-            left: 20px;
+            bottom: 15px;
+            left: 10px;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 20px;
+            padding: 12px;
+            border-radius: 15px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.2);
             backdrop-filter: blur(10px);
-            min-width: 220px;
+            -webkit-backdrop-filter: blur(10px);
+            min-width: 150px;
             border: 1px solid rgba(255,255,255,0.3);
+            font-size: 0.8em;
         }
         
         .stats h3 {
             color: #2c3e50;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             text-align: center;
-            font-size: 1.1em;
+            font-size: 0.9em;
         }
         
         .stats div {
-            margin: 8px 0;
+            margin: 5px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.95em;
         }
         
         .stats span {
@@ -200,31 +206,32 @@
         
         .network-info {
             position: absolute;
-            bottom: 20px;
-            right: 20px;
+            bottom: 15px;
+            right: 10px;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 20px;
+            padding: 12px;
+            border-radius: 15px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.2);
             backdrop-filter: blur(10px);
-            min-width: 200px;
+            -webkit-backdrop-filter: blur(10px);
+            min-width: 140px;
             border: 1px solid rgba(255,255,255,0.3);
+            font-size: 0.8em;
         }
         
         .network-info h3 {
             color: #2c3e50;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             text-align: center;
-            font-size: 1.1em;
+            font-size: 0.9em;
         }
         
         .network-info div {
-            margin: 8px 0;
+            margin: 5px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.95em;
         }
         
         .network-info span {
@@ -234,15 +241,15 @@
         
         .signal-strength {
             display: flex;
-            gap: 3px;
+            gap: 2px;
             align-items: center;
         }
         
         .signal-bar {
-            width: 8px;
+            width: 6px;
             background: #e0e0e0;
-            border-radius: 4px;
-            height: 20px;
+            border-radius: 3px;
+            height: 15px;
             position: relative;
             overflow: hidden;
         }
@@ -259,14 +266,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            margin-top: 10px;
-            font-size: 0.9em;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 0.8em;
         }
         
         .recording-dot {
-            width: 12px;
-            height: 12px;
+            width: 10px;
+            height: 10px;
             background-color: #f44336;
             border-radius: 50%;
             animation: pulse 1.5s infinite;
@@ -280,53 +287,53 @@
         
         .map-overlay {
             position: absolute;
-            top: 20px;
-            right: 20px;
+            top: 15px;
+            right: 10px;
             z-index: 1000;
             background: rgba(255, 255, 255, 0.9);
-            padding: 10px 15px;
-            border-radius: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            font-size: 0.85em;
+            font-size: 0.7em;
         }
         
         .history-item {
-            padding: 8px;
-            margin: 5px 0;
+            padding: 6px;
+            margin: 4px 0;
             background: #f8f9fa;
-            border-radius: 8px;
+            border-radius: 6px;
             cursor: pointer;
             transition: all 0.2s ease;
         }
         
         .history-item:hover {
             background: #e9ecef;
-            transform: translateX(5px);
+            transform: translateX(3px);
         }
         
         .history-item h4 {
-            font-size: 0.9em;
-            margin-bottom: 3px;
+            font-size: 0.8em;
+            margin-bottom: 2px;
             color: #2c3e50;
         }
         
         .history-item p {
-            font-size: 0.8em;
+            font-size: 0.7em;
             color: #6c757d;
         }
         
         .track-loading {
             text-align: center;
-            padding: 20px;
+            padding: 15px;
             background: rgba(255, 255, 255, 0.9);
-            border-radius: 10px;
-            margin: 10px 0;
+            border-radius: 8px;
+            margin: 8px 0;
         }
         
         .track-loading i {
-            font-size: 2em;
+            font-size: 1.5em;
             color: #2196F3;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
         
         .share-btn {
@@ -336,25 +343,27 @@
         }
         
         .share-btn:hover {
-            transform: translateY(-3px);
+            transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(37, 211, 102, 0.5);
         }
         
         .share-container {
             position: absolute;
-            bottom: 20px;
+            bottom: 15px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 1000;
             background: rgba(255, 255, 255, 0.95);
-            padding: 15px;
-            border-radius: 20px;
+            padding: 12px;
+            border-radius: 15px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.2);
             backdrop-filter: blur(10px);
-            min-width: 250px;
+            -webkit-backdrop-filter: blur(10px);
+            min-width: 200px;
             border: 1px solid rgba(255,255,255,0.3);
             text-align: center;
             display: none;
+            font-size: 0.8em;
         }
         
         .share-container.active {
@@ -363,30 +372,31 @@
         
         .share-container h3 {
             color: #2c3e50;
-            margin-bottom: 10px;
-            font-size: 1.1em;
+            margin-bottom: 8px;
+            font-size: 1em;
         }
         
         .share-options {
             display: flex;
             justify-content: center;
-            gap: 10px;
-            margin-top: 10px;
+            gap: 8px;
+            margin-top: 8px;
         }
         
         .share-option {
-            padding: 10px;
-            border-radius: 10px;
+            padding: 8px;
+            border-radius: 8px;
             cursor: pointer;
             transition: all 0.3s ease;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            min-width: 60px;
         }
         
         .share-option:hover {
-            transform: scale(1.1);
+            transform: scale(1.05);
         }
         
         .share-option.whatsapp {
@@ -399,21 +409,70 @@
             color: white;
         }
         
+        /* Ottimizzazioni per touchscreen */
+        .btn {
+            min-height: 48px;
+            padding: 12px 16px;
+            font-size: 0.9em;
+        }
+        
+        .control-group h3 {
+            font-size: 0.9em;
+        }
+        
+        /* Layout responsive */
         @media (max-width: 768px) {
             .controls {
-                top: 90px;
-                left: 10px;
-                padding: 15px;
-                max-width: 280px;
+                top: 85px;
+                left: 8px;
+                padding: 12px;
+                max-width: 98%;
             }
             
             .stats, .network-info {
-                min-width: 180px;
-                padding: 15px;
+                min-width: 130px;
+                padding: 10px;
+                font-size: 0.75em;
             }
             
             .header h1 {
-                font-size: 1.4em;
+                font-size: 1.2em;
+            }
+            
+            .btn {
+                padding: 10px 12px;
+                min-height: 44px;
+                font-size: 0.85em;
+            }
+            
+            .share-options {
+                gap: 6px;
+            }
+            
+            .share-option {
+                min-width: 50px;
+                padding: 6px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.1em;
+            }
+            
+            .header p {
+                font-size: 0.7em;
+            }
+            
+            .stats, .network-info {
+                min-width: 120px;
+                padding: 8px;
+                font-size: 0.7em;
+            }
+            
+            .btn {
+                min-height: 42px;
+                font-size: 0.8em;
             }
         }
     </style>
@@ -808,14 +867,15 @@
                 `;
             });
             
-            const historyWindow = window.open('', 'Cronologia Tracce', 'width=400,height=600');
+            const historyWindow = window.open('', 'Cronologia Tracce', 'width=300,height=500');
             historyWindow.document.write(`
                 <html>
                 <head>
                     <title>Cronologia Tracce</title>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
                     <style>
-                        body { font-family: Arial; padding: 20px; background: #f8f9fa; }
-                        .history-item { padding: 15px; margin: 10px 0; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; }
+                        body { font-family: Arial; padding: 15px; background: #f8f9fa; }
+                        .history-item { padding: 12px; margin: 8px 0; background: white; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; font-size: 0.9em; }
                         .history-item:hover { background: #e9ecef; }
                     </style>
                 </head>
@@ -1050,6 +1110,11 @@
         window.addEventListener('load', function() {
             centerMapOnStart();
         });
+        
+        // Aggiungi touch event per migliorare l'esperienza mobile
+        document.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+        }, { passive: false });
         
         // Inizializzazione
         console.log("SignalTrack v2.1 demo inizializzato!");
